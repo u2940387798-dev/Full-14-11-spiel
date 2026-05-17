@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>14:11 CLICKER</title>
+
+<style>
+
+body{
+margin:0;
+background:#050000;
+color:#ff3333;
+font-family:monospace;
+overflow:hidden;
+}
+
+/* BACKGROUND */
+
+#bg1411{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+overflow:hidden;
+pointer-events:none;
+z-index:-1;
+}
+
+.bgText{
+position:absolute;
+color:rgba(255,0,0,0.10);
+font-weight:bold;
+animation:floatBg linear infinite;
+user-select:none;
+}
+
+@keyframes floatBg{
+
+0%{
+transform:translateY(0px) rotate(0deg);
+}
+
+50%{
+transform:translateY(-20px) rotate(5deg);
+}
+
+100%{
+transform:translateY(0px) rotate(0deg);
+}
+
+}
+
+/* SCORE */
+
+#score{
+position:fixed;
+top:10px;
+left:50%;
+transform:translateX(-50%);
+font-size:22px;
+z-index:100;
+}
+
+/* BOOST TIMER */
+
+#multiTimer{
+position:fixed;
+top:45px;
+left:50%;
+transform:translateX(-50%);
+font-size:18px;
+color:#ffcc00;
+z-index:100;
+}
+
+/* CLICK IMAGE */
+
+#click{
+width:72vw;
+max-width:390px;
+position:fixed;
+left:50%;
+bottom:110px;
+transform:translateX(-50%);
+filter:drop-shadow(0 0 25px red);
+}
+
+/* LEFT BUTTONS */
+
+.left-ui{
+position:fixed;
+left:10px;
+top:70px;
+display:flex;
+flex-direction:column;
+z-index:100;
+}
+
+.btn{
+margin:5px;
+padding:10px;
+width:165px;
+background:#220000;
+border:2px solid red;
+color:#ff6666;
+font-size:15px;
+}
+
+/* POPUPS */
+
+.popup{
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.95);
+overflow:auto;
+padding:10px;
+z-index:500;
+}
+
+.closeBtn{
+background:#300000;
+padding:12px;
+text-align:center;
+border:2px solid red;
+margin-bottom:10px;
+font-size:18px;
+}
+
+/* UPGRADE */
+
+.upg{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:10px;
+margin:6px 0;
+background:#1b0000;
+border:1px solid #440000;
+}
+
+.left{
+flex:1;
+}
+
+.right{
+text-align:right;
+color:#ffcc00;
+margin-left:15px;
+}
+
+/* FLOAT */
+
+.float{
+position:fixed;
+color:red;
+font-size:18px;
+pointer-events:none;
+animation:up 0.8s linear forwards;
+z-index:9999;
+}
+
+@keyframes up{
+
+from{
+opacity:1;
+transform:translateY(0);
+}
+
+to{
+opacity:0;
+transform:translateY(-70px);
+}
+
+}
+
+/* RAGE */
+
+#rageUI{
+position:fixed;
+bottom:0;
+left:0;
+width:100%;
+height:60px;
+background:rgba(0,0,0,0.92);
+border-top:2px solid red;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+z-index:200;
+}
+
+#rageBar{
+width:80%;
+height:10px;
+background:#330000;
+}
+
+#rageFill{
+height:10px;
+width:0%;
+background:red;
+}
+
+/* CODE */
+
+#codeInput{
+width:90%;
+padding:12px;
+background:black;
+border:2px solid red;
+color:red;
+font-size:18px;
+}
+
+#codeResult{
+margin-top:15px;
+font-size:20px;
+white-space:pre-line;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- BACKGROUND -->
+
+<div id="bg1411"></div>
+
+<!-- SCORE -->
+
+<div id="score">
+14:11: <span id="points">0</span>
+</div>
+
+<!-- BOOST -->
+
+<div id="multiTimer"></div>
+
+<!-- CLICK IMAGE -->
+
+<img id="click" src="glitch.png">
+
+<!-- BUTTONS -->
+
+<div class="left-ui">
+
+<button class="btn" onclick="openShop('click')">
+CLICK SHOP
+</button>
+
+<button class="btn" onclick="openShop('cps')">
+CPS SHOP
+</button>
+
+<button class="btn" onclick="openSkins()">
+SKINS
+</button>
+
+<button class="btn" onclick="openCodes()">
+CODES
+</button>
+
+</div>
+
+<!-- SHOPS -->
+
+<div id="shop" class="popup"></div>
+
+<!-- SKINS -->
+
+<div id="skins" class="popup"></div>
+
+<!-- CODES -->
+
+<div id="codes" class="popup">
+
+<div class="closeBtn" onclick="closeCodes()">
+❌ CLOSE
+</div>
+
+<input id="codeInput" placeholder="Code eingeben">
+
+<button class="btn" onclick="redeemCode()" style="width:95%;">
+Einlösen
+</button>
+
+<div id="codeResult"></div>
+
+</div>
+
+<!-- RAGE -->
+
+<div id="rageUI">
+
+<div>
+RAGE ×2 <span id="rageText">0%</span>
+</div>
+
+<div id="rageBar">
+<div id="rageFill"></div>
+</div>
+
+</div>
+
+<script>
+
+/* ================= BACKGROUND ================= */
+
+const bg=document.getElementById("bg1411");
+
+const fonts=[
+"monospace",
+"cursive",
+"fantasy",
+"serif",
+"sans-serif"
+];
+
+for(let i=0;i<70;i++){
+
+let t=document.createElement("div");
+
+t.className="bgText";
+
+t.innerText="14:11";
+
+t.style.left=Math.random()*100+"%";
+t.style.top=Math.random()*100+"%";
+
+t.style.fontSize=(15+Math.random()*50)+"px";
+
+t.style.fontFamily=
+fonts[Math.floor(Math.random()*fonts.length)];
+
+t.style.animationDuration=
+(3+Math.random()*6)+"s";
+
+bg.appendChild(t);
+
+}
+
+/* ================= VARIABLES ================= */
+
+let points=0;
+let clickPower=1;
+let cps=0;
+
+let rage=0;
+let lastClick=Date.now();
+
+let startTime=Date.now();
+
+let multiActive=false;
+let multiEnd=0;
+
+let usedCodes={};
+let unlimitedCodes=false;
+
+let skinsUnlocked={
+gold:false,
+diamond:false,
+rainbow:false,
+bug:false
+};
+
+/* ================= CLICK UPGRADES ================= */
+
+const clickUpgrades=[
+
+{name:"Finger Boost",cost:10,power:1},
+{name:"Time Tap",cost:25,power:2},
+{name:"Glitch Touch",cost:80,power:5},
+{name:"Shadow Finger",cost:200,power:10},
+{name:"Neon Tap",cost:500,power:20},
+{name:"Rift Click",cost:1200,power:35},
+{name:"Quantum Finger",cost:3000,power:50},
+{name:"Paradox Tap",cost:7000,power:80},
+{name:"Black Hole Click",cost:15000,power:120},
+{name:"Infinity Finger",cost:30000,power:200},
+{name:"Time Breaker",cost:60000,power:350},
+{name:"Reality Tap",cost:120000,power:500},
+{name:"Glitch Overload",cost:250000,power:800},
+{name:"System Break",cost:500000,power:1200},
+{name:"14:11 God Tap",cost:1000000,power:2000},
+{name:"Void Click",cost:2000000,power:3500},
+{name:"Time Collapse",cost:4000000,power:5000},
+{name:"Infinite Rift",cost:7000000,power:8000},
+{name:"Dark Universe",cost:12000000,power:12000},
+{name:"Multiverse Finger",cost:20000000,power:20000},
+{name:"Reality Destroyer",cost:35000000,power:35000},
+{name:"Time God",cost:60000000,power:50000},
+{name:"Glitch Singularity",cost:100000000,power:80000},
+{name:"System Overlord",cost:200000000,power:120000},
+{name:"14:11 FINAL",cost:500000000,power:250000}
+
+];
+
+/* ================= CPS UPGRADES ================= */
+
+const cpsUpgrades=[
+
+{name:"Stille Uhr",cost:15,power:1},
+{name:"Tick Generator",cost:40,power:2},
+{name:"Mini Zeitmaschine",cost:120,power:5},
+{name:"Glitch Clock",cost:300,power:10},
+{name:"Shadow Engine",cost:700,power:20},
+{name:"Neon Server",cost:1500,power:35},
+{name:"Auto Click Bot",cost:3500,power:50},
+{name:"Quantum Engine",cost:7000,power:80},
+{name:"Rift Generator",cost:14000,power:120},
+{name:"Dark Clock Core",cost:30000,power:200},
+{name:"Infinity Machine",cost:60000,power:350},
+{name:"Black Hole Engine",cost:120000,power:500},
+{name:"Reality Reactor",cost:250000,power:800},
+{name:"Time Loop System",cost:500000,power:1200},
+{name:"14:11 Eternal Core",cost:1000000,power:2000},
+{name:"Void Generator",cost:2000000,power:3500},
+{name:"Multiverse Engine",cost:4000000,power:5000},
+{name:"Glitch Factory",cost:7000000,power:8000},
+{name:"Singularity Core",cost:12000000,power:12000},
+{name:"System Break Reactor",cost:20000000,power:20000},
+{name:"Reality Collapse",cost:35000000,power:35000},
+{name:"Time God Machine",cost:60000000,power:50000},
+{name:"Glitch Universe",cost:100000000,power:80000},
+{name:"Overload Singularity",cost:200000000,power:120000},
+{name:"14:11 Omega Core",cost:500000000,power:250000}
+
+];
+
+/* ================= UPDATE ================= */
+
+function update(){
+document.getElementById("points").innerText=Math.floor(points);
+}
+
+/* ================= FLOAT ================= */
+
+function floatText(text,x,y){
+
+let el=document.createElement("div");
+
+el.className="float";
+el.innerText=text;
+
+el.style.left=x+"px";
+el.style.top=y+"px";
+
+document.body.appendChild(el);
+
+setTimeout(()=>{
+el.remove();
+},800);
+
+}
+
+/* ================= CLICK ================= */
+
+document.getElementById("click").onclick=(e)=>{
+
+let now=Date.now();
+let diff=now-lastClick;
+
+lastClick=now;
+
+if(diff<400){
+rage+=10;
+}else{
+rage-=6;
+}
+
+if(rage>100) rage=100;
+if(rage<0) rage=0;
+
+let gain=clickPower;
+
+if(rage>=100){
+gain*=2;
+}
+
+if(multiActive){
+gain*=4;
+}
+
+points+=gain;
+
+floatText("+"+gain,e.clientX,e.clientY);
+
+update();
+updateRage();
+
+checkSkinUnlocks();
+
+};
+
+/* ================= CPS ================= */
+
+setInterval(()=>{
+
+let gain=cps;
+
+if(multiActive){
+gain*=4;
+}
+
+points+=gain;
+
+update();
+
+checkSkinUnlocks();
+
+},1000);
+
+/* ================= RAGE ================= */
+
+function updateRage(){
+
+document.getElementById("rageFill").style.width=rage+"%";
+document.getElementById("rageText").innerText=Math.floor(rage)+"%";
+
+}
+
+setInterval(()=>{
+
+rage-=2;
+
+if(rage<0) rage=0;
+
+updateRage();
+
+},300);
+
+/* ================= MULTI TIMER ================= */
+
+setInterval(()=>{
+
+if(multiActive){
+
+let left=Math.floor((multiEnd-Date.now())/1000);
+
+if(left<=0){
+
+multiActive=false;
+document.getElementById("multiTimer").innerText="";
+
+}else{
+
+let min=Math.floor(left/60);
+let sec=left%60;
+
+document.getElementById("multiTimer").innerText=
+"×4 BOOST: "+min+":"+(sec<10?"0":"")+sec;
+
+}
+
+}
+
+},500);
+
+/* ================= SHOP ================= */
+
+function openShop(type){
+
+let shop=document.getElementById("shop");
+
+shop.style.display="block";
+
+shop.innerHTML=`
+<div class="closeBtn" onclick="closeShop()">
+❌ CLOSE
+</div>
+`;
+
+let list=type==="click"
+? clickUpgrades
+: cpsUpgrades;
+
+list.forEach(u=>{
+
+let div=document.createElement("div");
+
+div.className="upg";
+
+div.innerHTML=`
+<div class="left">
+${u.name}<br>
++${u.power} ${type==="click"?"pro Klick":"pro Sek."}
+</div>
+
+<div class="right">
+${u.cost}
+</div>
+`;
+
+div.onclick=()=>{
+
+if(points>=u.cost){
+
+points-=u.cost;
+
+if(type==="click"){
+clickPower+=u.power;
+}else{
+cps+=u.power;
+}
+
+u.cost=Math.floor(u.cost*1.15);
+
+update();
+
+openShop(type);
+
+}
+
+};
+
+shop.appendChild(div);
+
+});
+
+}
+
+function closeShop(){
+document.getElementById("shop").style.display="none";
+}
+
+/* ================= SKINS ================= */
+
+function openSkins(){
+
+let skins=document.getElementById("skins");
+
+skins.style.display="block";
+
+let mins=Math.floor((Date.now()-startTime)/60000);
+
+skins.innerHTML=`
+
+<div class="closeBtn" onclick="closeSkins()">
+❌ CLOSE
+</div>
+
+`;
+
+const allSkins=[
+
+{
+name:"Starter",
+status:"✅",
+need:"Standard"
+},
+
+{
+name:"Gold",
+status:skinsUnlocked.gold?"✅":"🔒",
+need:skinsUnlocked.gold
+? "Freigeschaltet"
+: mins+"/5 Minuten spielen"
+},
+
+{
+name:"Diamant",
+status:skinsUnlocked.diamond?"✅":"🔒",
+need:skinsUnlocked.diamond
+? "Freigeschaltet"
+: Math.floor(points)+"/1000000 Punkte"
+},
+
+{
+name:"Rainbow",
+status:skinsUnlocked.rainbow?"✅":"🔒",
+need:skinsUnlocked.rainbow
+? "Freigeschaltet"
+: mins+"/45 Minuten spielen"
+},
+
+{
+name:"BUG",
+status:skinsUnlocked.bug?"✅":"🔒",
+need:skinsUnlocked.bug
+? "Freigeschaltet"
+: "Code 14:11_Matrix"
+}
+
+];
+
+allSkins.forEach(s=>{
+
+let div=document.createElement("div");
+
+div.className="upg";
+
+div.innerHTML=`
+<div class="left">
+${s.name}
+</div>
+
+<div class="right">
+${s.status}<br>
+${s.need}
+</div>
+`;
+
+skins.appendChild(div);
+
+});
+
+}
+
+function closeSkins(){
+document.getElementById("skins").style.display="none";
+}
+
+/* ================= CODES ================= */
+
+function openCodes(){
+document.getElementById("codes").style.display="block";
+}
+
+function closeCodes(){
+document.getElementById("codes").style.display="none";
+}
+
+function redeemCode(){
+
+let code=document.getElementById("codeInput").value;
+
+if(usedCodes[code] && !unlimitedCodes){
+
+document.getElementById("codeResult").innerText=
+"Schon benutzt";
+
+return;
+
+}
+
+if(code==="14:11"){
+
+points+=1411;
+
+document.getElementById("codeResult").innerText=
+"+1411 Punkte";
+
+usedCodes[code]=true;
+
+}
+
+else if(code==="Multi5"){
+
+multiActive=true;
+
+multiEnd=Date.now()+(8*60*1000);
+
+document.getElementById("codeResult").innerText=
+"×4 für 8 Minuten";
+
+usedCodes[code]=true;
+
+}
+
+else if(code==="SamBlox_14:11-Dev/Owner"){
+
+unlimitedCodes=true;
+
+document.getElementById("codeResult").innerText=
+`
+ALLE CODES:
+
+14:11
+→ +1411 Punkte
+
+Multi5
+→ ×4 für 8 Minuten
+
+14:11_On-Top_King/Coll
+→ +14,11 Millionen
+`;
+
+}
+
+else if(code==="14:11_On-Top_King/Coll"){
+
+points+=14110000;
+
+document.getElementById("codeResult").innerText=
+"+14.110.000 Punkte";
+
+usedCodes[code]=true;
+
+}
+
+else if(code==="14:11_Matrix"){
+
+skinsUnlocked.bug=true;
+
+document.getElementById("codeResult").innerText=
+"BUG Skin freigeschaltet";
+
+}
+
+else{
+
+document.getElementById("codeResult").innerText=
+"Falsch";
+
+}
+
+update();
+
+}
+
+/* ================= SKIN UNLOCK ================= */
+
+function checkSkinUnlocks(){
+
+let mins=(Date.now()-startTime)/60000;
+
+if(mins>=5){
+skinsUnlocked.gold=true;
+}
+
+if(points>=1000000){
+skinsUnlocked.diamond=true;
+}
+
+if(mins>=45){
+skinsUnlocked.rainbow=true;
+}
+
+}
+
+/* ================= START ================= */
+
+update();
+updateRage();
+
+</script>
+
+</body>
+</html>
